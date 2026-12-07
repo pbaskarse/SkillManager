@@ -1,0 +1,158 @@
+@page "/matrix"
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@using SkillManager.Data
+@inject IDbContextFactory<AppDbContext> DbFactory
+
+<h3>Skill Management Matrix</h3>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h5>Add Employee</h5>
+            <input class="form-control mb-2" @bind="newEmpName" placeholder="Full Name" />
+            <input class="form-control mb-2" @bind="newEmpDept" placeholder="Department" />
+            <button class="btn btn-primary" @onclick="AddEmployee">Save Employee</button>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h5>Add Skill</h5>
+            <input class="form-control mb-2" @bind="newSkillName" placeholder="Skill Name" />
+            <input class="form-control mb-2" @bind="newSkillCategory" placeholder="Category (e.g., Cloud)" />
+            <button class="btn btn-success" @onclick="AddSkill">Save Skill</button>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h5>Assign Rating</h5>
+            <select class="form-select mb-2" @bind="selectedEmpId">
+                <option value="0">-- Select Employee --</option>
+                @foreach (var emp in employees)
+                {
+                    <option value="@emp.Id">@emp.FullName</option>
+                }
+            </select>
+            <select class="form-select mb-2" @bind="selectedSkillId">
+                <option value="0">-- Select Skill --</option>
+                @foreach (var skill in skills)
+                {
+                    <option value="@skill.Id">@skill.Name (@skill.Category)</option>
+                }
+            </select>
+            <input type="number" class="form-control mb-2" min="1" max="5" @bind="proficiency" placeholder="Level (1-5)" />
+            <button class="btn btn-dark" @onclick="AssignSkill">Assign Skill</button>
+        </div>
+    </div>
+</div>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Employee</th>
+            <th>Department</th>
+            <th>Skills & Proficiency (1-5)</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var emp in employees)
+        {
+            <tr>
+                <td>@emp.FullName</td>
+                <td>@emp.Department</td>
+                <td>
+                    @if (!emp.EmployeeSkills.Any())
+                    {
+                        <span class="text-muted">No skills assigned</span>
+                    }
+                    else
+                    {
+                        @foreach (var es in emp.EmployeeSkills)
+                        {
+                            <span class="badge bg-info text-dark me-2">
+                                @es.Skill.Name: @es.ProficiencyLevel / 5
+                            </span>
+                        }
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<Employee> employees = new();
+    private List<Skill> skills = new();
+
+    private string newEmpName = string.Empty;
+    private string newEmpDept = string.Empty;
+    private string newSkillName = string.Empty;
+    private string newSkillCategory = string.Empty;
+
+    private int selectedEmpId;
+    private int selectedSkillId;
+    private int proficiency = 3;
+
+    protected override async Task OnInitializedAsync() => await LoadData();
+
+    private async Task LoadData()
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+        employees = await db.Employees
+            .Include(e => e.EmployeeSkills)
+            .ThenInclude(es => es.Skill)
+            .AsNoTracking()
+            .ToListAsync();
+
+        skills = await db.Skills.AsNoTracking().ToListAsync();
+    }
+
+    private async Task AddEmployee()
+    {
+        if (string.IsNullOrWhiteSpace(newEmpName)) return;
+        using var db = await DbFactory.CreateDbContextAsync();
+        db.Employees.Add(new Employee { FullName = newEmpName, Department = newEmpDept });
+        await db.SaveChangesAsync();
+        newEmpName = newEmpDept = string.Empty;
+        await LoadData();
+    }
+
+    private async Task AddSkill()
+    {
+        if (string.IsNullOrWhiteSpace(newSkillName)) return;
+        using var db = await DbFactory.CreateDbContextAsync();
+        db.Skills.Add(new Skill { Name = newSkillName, Category = newSkillCategory });
+        await db.SaveChangesAsync();
+        newSkillName = newSkillCategory = string.Empty;
+        await LoadData();
+    }
+
+    private async Task AssignSkill()
+    {
+        if (selectedEmpId == 0 || selectedSkillId == 0) return;
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var existing = await db.EmployeeSkills
+            .FirstOrDefaultAsync(es => es.EmployeeId == selectedEmpId && es.SkillId == selectedSkillId);
+
+        if (existing is not null)
+        {
+            existing.ProficiencyLevel = proficiency;
+            existing.LastAssessed = DateTime.UtcNow;
+        }
+        else
+        {
+            db.EmployeeSkills.Add(new EmployeeSkill
+            {
+                EmployeeId = selectedEmpId,
+                SkillId = selectedSkillId,
+                ProficiencyLevel = proficiency
+            });
+        }
+
+        await db.SaveChangesAsync();
+        await LoadData();
+    }
+}
