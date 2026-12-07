@@ -35,15 +35,36 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<EmployeeSkill> EmployeeSkills => Set<EmployeeSkill>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.Entity<EmployeeSkill>()
-            .HasKey(es => new { es.EmployeeId, es.SkillId });
+{
+    modelBuilder.Entity<EmployeeSkill>()
+        .HasKey(es => new { es.EmployeeId, es.SkillId });
 
-        // Seed initial sample data
-        modelBuilder.Entity<Skill>().HasData(
-            new Skill { Id = 1, Name = "C# / .NET", Category = "Backend" },
-            new Skill { Id = 2, Name = "Blazor", Category = "Frontend" },
-            new Skill { Id = 3, Name = "SQL", Category = "Database" }
-        );
-    }
+    modelBuilder.Entity<Skill>().HasData(
+        // Backend (.NET)
+        new Skill { Id = 1, Name = "C#", Category = "Backend" },
+        new Skill { Id = 2, Name = ".NET / ASP.NET Core", Category = "Backend" },
+        new Skill { Id = 3, Name = "ASP.NET Core Web API", Category = "Backend" },
+        new Skill { Id = 4, Name = "Minimal APIs", Category = "Backend" },
+        new Skill { Id = 5, Name = "gRPC", Category = "Backend" },
+        new Skill { Id = 6, Name = "SignalR", Category = "Backend" },
+        new Skill { Id = 7, Name = "xUnit / NUnit Testing", Category = "Backend" },
+
+        // Frontend (.NET UI)
+        new Skill { Id = 8, Name = "Blazor Server", Category = "Frontend" },
+        new Skill { Id = 9, Name = "Blazor WebAssembly", Category = "Frontend" },
+        new Skill { Id = 10, Name = "Razor Pages", Category = "Frontend" },
+        new Skill { Id = 11, Name = "ASP.NET Core MVC", Category = "Frontend" },
+        new Skill { Id = 12, Name = ".NET MAUI", Category = "Frontend" },
+        new Skill { Id = 13, Name = "MudBlazor / Fluent UI", Category = "Frontend" },
+
+        // Database & Data Access
+        new Skill { Id = 14, Name = "Entity Framework Core", Category = "Database" },
+        new Skill { Id = 15, Name = "Dapper", Category = "Database" },
+        new Skill { Id = 16, Name = "LINQ", Category = "Database" },
+        new Skill { Id = 17, Name = "SQL Server / T-SQL", Category = "Database" },
+        new Skill { Id = 18, Name = "PostgreSQL", Category = "Database" },
+        new Skill { Id = 19, Name = "SQLite", Category = "Database" }
+    );
+}
+
 }
