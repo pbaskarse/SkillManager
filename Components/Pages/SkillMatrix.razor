@@ -49,6 +49,24 @@
     </div>
 </div>
 
+<div class="row mb-3">
+    <div class="col-md-6">
+        <div class="input-group">
+            <input type="text"
+                   class="form-control"
+                   placeholder="Search by employee name, department, or skill..."
+                   @bind="searchFilter"
+                   @bind:event="oninput" />
+            @if (!string.IsNullOrWhiteSpace(searchFilter))
+            {
+                <button class="btn btn-outline-secondary" @onclick="() => searchFilter = string.Empty">
+                    Clear
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
 <table class="table table-bordered table-striped">
     <thead>
         <tr>
@@ -58,30 +76,40 @@
         </tr>
     </thead>
     <tbody>
-        @foreach (var emp in employees)
+        @if (!FilteredEmployees.Any())
         {
             <tr>
-                <td>@emp.FullName</td>
-                <td>@emp.Department</td>
-                <td>
-                    @if (!emp.EmployeeSkills.Any())
-                    {
-                        <span class="text-muted">No skills assigned</span>
-                    }
-                    else
-                    {
-                        @foreach (var es in emp.EmployeeSkills)
-                        {
-                            <span class="badge bg-info text-dark me-2">
-                                @es.Skill.Name: @es.ProficiencyLevel / 5
-                            </span>
-                        }
-                    }
-                </td>
+                <td colspan="3" class="text-center text-muted">No matching employees found.</td>
             </tr>
+        }
+        else
+        {
+            @foreach (var emp in FilteredEmployees)
+            {
+                <tr>
+                    <td>@emp.FullName</td>
+                    <td>@emp.Department</td>
+                    <td>
+                        @if (!emp.EmployeeSkills.Any())
+                        {
+                            <span class="text-muted">No skills assigned</span>
+                        }
+                        else
+                        {
+                            @foreach (var es in emp.EmployeeSkills)
+                            {
+                                <span class="text-muted">
+                                    @es.Skill.Name: @es.ProficiencyLevel / 5
+                                </span>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
         }
     </tbody>
 </table>
+
 
 @code {
     private HashSet<string> existingSkillNames = [with(StringComparer.OrdinalIgnoreCase)];
@@ -98,6 +126,14 @@
     private int selectedEmpId;
     private int selectedSkillId;
     private int proficiency = 3;
+private string searchFilter = string.Empty;
+
+private List<Employee> FilteredEmployees => string.IsNullOrWhiteSpace(searchFilter)
+    ? employees
+    : [with(capacity: employees.Count), ..employees.Where(e =>
+        e.FullName.Contains(searchFilter, StringComparison.OrdinalIgnoreCase) ||
+        e.Department.Contains(searchFilter, StringComparison.OrdinalIgnoreCase) ||
+        e.EmployeeSkills.Any(es => es.Skill.Name.Contains(searchFilter, StringComparison.OrdinalIgnoreCase)))];
 
     protected override async Task OnInitializedAsync() => await LoadData();
 
