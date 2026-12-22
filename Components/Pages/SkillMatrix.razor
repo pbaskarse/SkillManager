@@ -42,7 +42,8 @@
                     <option value="@skill.Id">@skill.Name (@skill.Category)</option>
                 }
             </select>
-            <input type="number" class="form-control mb-2" min="1" max="5" @bind="proficiency" placeholder="Level (1-5)" />
+            <input type="number" class="form-control mb-2" min="1" max="5" @bind="proficiency"
+                   placeholder="Level (1-5)" />
             <button class="btn btn-dark" @onclick="AssignSkill">Assign Skill</button>
         </div>
     </div>
@@ -83,8 +84,11 @@
 </table>
 
 @code {
-    private List<Employee> employees = new();
-    private List<Skill> skills = new();
+    private HashSet<string> existingSkillNames = [with(StringComparer.OrdinalIgnoreCase)];
+    private HashSet<string> existingEmployeeNames = [with(StringComparer.OrdinalIgnoreCase)];
+
+    private List<Employee> employees = [with(capacity: 32)];
+    private List<Skill> skills =[with(capacity: 32)];
 
     private string newEmpName = string.Empty;
     private string newEmpDept = string.Empty;
@@ -107,13 +111,19 @@
             .ToListAsync();
 
         skills = await db.Skills.AsNoTracking().ToListAsync();
+
+        existingSkillNames = [with(StringComparer.OrdinalIgnoreCase), .. skills.Select(s => s.Name)];
+        existingEmployeeNames = [with(StringComparer.OrdinalIgnoreCase), .. employees.Select(e => e.FullName)];
+
     }
 
     private async Task AddEmployee()
     {
-        if (string.IsNullOrWhiteSpace(newEmpName)) return;
+        var trimmedName = newEmpName.Trim();
+        if (string.IsNullOrWhiteSpace(trimmedName) || existingEmployeeNames.Contains(trimmedName))
+            return;
         using var db = await DbFactory.CreateDbContextAsync();
-        db.Employees.Add(new Employee { FullName = newEmpName, Department = newEmpDept });
+        db.Employees.Add(new Employee { FullName = trimmedName, Department = newEmpDept });
         await db.SaveChangesAsync();
         newEmpName = newEmpDept = string.Empty;
         await LoadData();
@@ -122,8 +132,11 @@
     private async Task AddSkill()
     {
         if (string.IsNullOrWhiteSpace(newSkillName)) return;
+        var trimmedName = newSkillName.Trim();
+        if (string.IsNullOrWhiteSpace(trimmedName) || existingSkillNames.Contains(trimmedName))
+            return;
         using var db = await DbFactory.CreateDbContextAsync();
-        db.Skills.Add(new Skill { Name = newSkillName, Category = newSkillCategory });
+        db.Skills.Add(new Skill { Name = trimmedName, Category = newSkillCategory.Trim() });
         await db.SaveChangesAsync();
         newSkillName = newSkillCategory = string.Empty;
         await LoadData();
